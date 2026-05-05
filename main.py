@@ -1,49 +1,46 @@
 import requests
 import datetime as dt
 import os
+from dotenv import load_dotenv
 
+load_dotenv()
 
-BASE_URL = "https://app.100daysofpython.dev"
-APP_ID = os.getenv('APP_ID')
-API_KEY = os.getenv('API_KEY')
-sheety_token = os.getenv('sheety_token')
-nutrition_config = {
-    "query":input("Enter your activity : ")
-}
+API_KEY=os.getenv("API_KEY")
+APP_ID=os.getenv("APP_ID")
+
+BASE_URL=os.getenv("BASE_URL")
 
 nutrition_headers = {
     "x-app-id":APP_ID,
     "x-app-key":API_KEY
 }
 
-response = requests.post(url=f"{BASE_URL}/v1/nutrition/natural/exercise",json=nutrition_config,headers=nutrition_headers)
-print(response.json())
-result = response.json()
+nutrition_config = {
+    "query": input("Tell me which exercise you did : ")
+}
 
-google_spresd_sheet_api = "https://api.sheety.co/d146734ac41c5fbaf49e0f1b1881df64/myWorkouts/workouts"
+response = requests.post(url=f"{BASE_URL}/v1/nutrition/natural/exercise",headers=nutrition_headers,json=nutrition_config)
+result = response.json()
+print(result)
+
+sheety_url = os.getenv("SHEETY_URL")
 
 today = dt.datetime.now().strftime("%d/%m/%Y")
-time = dt.datetime.now().strftime("%H:%M:%S")
+hour = time = dt.datetime.now().strftime("%H:%M:%S")
 
-request_data = {
+sheety_data = {
     "workout": {
-        "Date": today,
-        "Time": time,
-        "Exercise": "running",
-        "Duration": 30,
-        "Calories": 360
+        "date": today,
+        "time": str(hour),
+        "exercise": result["exercises"][0]["name"],
+        "duration": result["exercises"][0]["duration_min"],
+        "calories": result["exercises"][0]["nf_calories"]
     }
 }
 
-sheety_headers = {
-    "Content-Type": "application/json",
-    "Authorization":sheety_token
+sheety_header = {
+    "Authorization":os.getenv("SHEETY_TOKEN")
 }
 
-a_response = requests.post(
-    url=google_spresd_sheet_api,
-    json=request_data,
-    headers=sheety_headers
-)
-
-print(a_response.text)
+sheet_response = requests.post(url=sheety_url,json=sheety_data,headers=sheety_header)
+print(sheet_response.json())
